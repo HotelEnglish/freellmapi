@@ -1,14 +1,57 @@
+```
+# Dependencies
 node_modules/
-dist/
-server/data/
-*.db
-*.db-wal
-*.db-shm
-*.bak
+
+# Environment
 .env
 .env.local
-.DS_Store
+.env.*
 
-# Personal deployment scripts (contain keys/credentials — kept local)
-deploy-pi.sh
-update-hermes.sh
+# Editors
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build artifacts
+dist/
+build/
+*.o
+*.obj
+*.so
+*.a
+*.dll
+*.exe
+*.out
+
+# Temporary files
+*.tmp
+*.swp
+*.swo
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Coverage
+coverage/
+htmlcov/
+.coverage
+
+# Gradle
+.gradle/
+target/
+
+# MyPy
+.mypy_cache/
+
+# Pytest
+.pytest_cache/
+```

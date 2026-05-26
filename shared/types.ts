@@ -21,7 +21,8 @@ export type Platform =
   | 'kilo'
   | 'pollinations'
   | 'llm7'
-  | 'huggingface';
+  | 'huggingface'
+  | 'aliyun';
 
 export interface Model {
   id: number;

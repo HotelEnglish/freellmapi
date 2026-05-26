@@ -49,6 +49,7 @@ export function initDb(dbPath?: string): Database.Database {
   migrateModelsV12(db);
   migrateModelsV13(db);
   migrateModelsV14(db);
+  migrateModelsV15(db);
   ensureUnifiedKey(db);
 
   console.log(`Database initialized at ${resolvedPath}`);
@@ -1228,6 +1229,44 @@ function migrateModelsV14(db: Database.Database) {
      WHERE platform = 'cerebras'
        AND model_id IN ('qwen-3-235b-a22b-instruct-2507', 'llama3.1-8b')
   `).run();
+}
+
+/**
+ * V15 migration (January 2026): adds Aliyun Bailian (DashScope) provider with
+ * Qwen series models. Free tier includes monthly token budget for Qwen Plus
+ * and Qwen Turbo models. Endpoint uses OpenAI-compatible /compatible-mode/v1.
+ */
+function migrateModelsV15(db: Database.Database) {
+  const insert = db.prepare(`
+    INSERT OR IGNORE INTO models (platform, model_id, display_name, intelligence_rank, speed_rank, size_label, rpm_limit, rpd_limit, tpm_limit, tpd_limit, monthly_token_budget, context_window)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const newModels: Array<[string, string, string, number, number, string, number | null, number | null, number | null, number | null, string, number | null]> = [
+    // Aliyun Bailian — Qwen series with free monthly token budget
+    ['aliyun', 'qwen-plus', 'Qwen Plus (Aliyun)', 6, 7, 'Large', null, null, null, 1000000, '~5M', 131072],
+    ['aliyun', 'qwen-turbo', 'Qwen Turbo (Aliyun)', 8, 4, 'Medium', null, null, null, 2000000, '~10M', 32000],
+  ];
+
+  const apply = db.transaction(() => {
+    for (const m of newModels) insert.run(...m);
+
+    // Ensure every model has a fallback_config row (new inserts + any orphans)
+    const missing = db.prepare(`
+      SELECT m.id FROM models m
+      LEFT JOIN fallback_config f ON m.id = f.model_db_id
+      WHERE f.id IS NULL
+      ORDER BY m.intelligence_rank ASC
+    `).all() as { id: number }[];
+    if (missing.length > 0) {
+      const maxPriority = (db.prepare('SELECT COALESCE(MAX(priority), 0) AS mx FROM fallback_config').get() as { mx: number }).mx;
+      const addFallback = db.prepare('INSERT INTO fallback_config (model_db_id, priority, enabled) VALUES (?, ?, 1)');
+      for (let i = 0; i < missing.length; i++) {
+        addFallback.run(missing[i].id, maxPriority + i + 1);
+      }
+    }
+  });
+  apply();
 }
 
 function ensureUnifiedKey(db: Database.Database) {
