@@ -93,6 +93,15 @@ register(new OpenAICompatProvider({
   baseUrl: 'https://router.huggingface.co/v1',
 }));
 
+// Aliyun Bailian (DashScope) — OpenAI-compatible endpoint. Free tier includes
+// Qwen series models with monthly token budget. Endpoint lives at
+// /compatible-mode/v1 (NOT /v1).
+register(new OpenAICompatProvider({
+  platform: 'aliyun',
+  name: 'Aliyun Bailian',
+  baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+}));
+
 // Moonshot direct integration was dropped in V4 (paid-only); MiniMax direct
 // was dropped in V4 (superseded by the OpenRouter route).
 
